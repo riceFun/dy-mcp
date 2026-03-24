@@ -3,7 +3,6 @@ name: dy-publish
 description: |
   抖音图集发布技能。支持多图上传、标题、描述、话题标签、封面选择。
   当用户要求发布图集到抖音、上传图片到抖音、发布图文时触发。
-version: 1.0.0
 metadata:
   openclaw:
     requires:
@@ -34,21 +33,6 @@ metadata:
 | `publish-album` | 图集一步发布 |
 | `fill-album` | 填写图集表单（不发布，用于预览） |
 | `click-publish` | 点击发布按钮 |
-
----
-
-## 账号选择（前置步骤）
-
-每次 skill 触发后，先运行：
-
-```bash
-python scripts/cli.py list-accounts
-```
-
-根据返回的 `count`：
-- **0 个命名账号**：直接使用默认账号（后续命令不加 `--account`）。
-- **1 个命名账号**：告知用户"将使用账号 X 发布"，直接加 `--account <名称>` 执行。
-- **多个命名账号**：向用户展示列表，**明确询问发布到哪个账号**。
 
 ---
 
@@ -122,14 +106,6 @@ python scripts/cli.py publish-album \
   --tags 标签1 标签2
 ```
 
-### 指定账号
-
-```bash
-python scripts/cli.py --account work fill-album \
-  --images /abs/path/img1.jpg \
-  --title "标题"
-```
-
 ---
 
 ## 参数说明
@@ -143,7 +119,6 @@ python scripts/cli.py --account work fill-album \
 | `--desc-file PATH` | 描述文件路径（优先于 --desc） |
 | `--tags tag1 tag2...` | 话题标签（不含 #） |
 | `--cover-index N` | 封面图片索引（默认 0=第一张） |
-| `--account NAME` | 指定账号（全局选项） |
 | `--port PORT` | CDP 端口（默认 9222，全局选项） |
 
 ---

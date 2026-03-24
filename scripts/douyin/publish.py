@@ -56,11 +56,8 @@ def fill_publish_form(page: Page, content: PublishAlbumContent) -> None:
     if content.title and len(content.title) > TITLE_MAX_LEN:
         raise TitleTooLongError(str(len(content.title)), str(TITLE_MAX_LEN))
 
-    # 导航到发布页
+    # 导航到发布页（?default-tab=3 直接打开图文模式，无需手动切 TAB）
     _navigate_to_publish_page(page)
-
-    # 切换到图集 TAB
-    _click_album_tab(page)
     sleep_random(1000, 1500)
 
     # 上传图片

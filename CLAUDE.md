@@ -16,7 +16,7 @@ uv run pytest              # 运行测试
 双层结构：`scripts/` 是 Python CDP 自动化引擎，`skills/` 是 Claude Code Skills 定义（SKILL.md 格式）。
 
 - `scripts/douyin/` — 核心自动化库（模块化，每个功能一个文件）
-- `scripts/cli.py` — 统一 CLI 入口，10 个子命令，JSON 结构化输出
+- `scripts/cli.py` — 统一 CLI 入口，6 个子命令，JSON 结构化输出
 
 ### 调用方式
 
@@ -40,7 +40,7 @@ python scripts/cli.py click-publish
 
 - 发布类操作必须有用户确认机制
 - 文件路径必须使用绝对路径
-- Chrome Profile 目录隔离账号 cookies
+- Chrome Profile 固定路径 `~/.dy-mcp/chrome-profile`
 
 ## CLI 子命令对照表
 
@@ -52,7 +52,3 @@ python scripts/cli.py click-publish
 | `publish-album` | 发布（一步到位） |
 | `fill-album` | 分步发布（填写） |
 | `click-publish` | 分步发布（点击发布） |
-| `add-account` | 账号管理 |
-| `list-accounts` | 账号管理 |
-| `remove-account` | 账号管理 |
-| `set-default` | 账号管理 |

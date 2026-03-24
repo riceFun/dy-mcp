@@ -12,12 +12,22 @@
 # 三个选择器按稳定性排列，任一命中即视为已登录
 LOGIN_STATUS = "#header-avatar, div[id='header-avatar'], div[aria-haspopup='true'][class*='avatar-wrapper']"
 
-# 登录页二维码容器（扫码登录）
-QRCODE_CONTAINER = "div[class*='qrcode'], div[class*='login-qrcode']"
+# 登录页二维码容器
+# 结构：<div id="douyin_login_comp_scan_code"> → <div id="animate_qrcode_container"> → <img>
+QRCODE_CONTAINER = "#douyin_login_comp_scan_code, #animate_qrcode_container"
+
 # 二维码图片
-QRCODE_IMG = "div[class*='qrcode'] img, div[class*='login-qrcode'] img, img[class*='qrcode']"
+# 优先用 aria-label，再用稳定 id 内的 img，最后用 class 模糊匹配
+QRCODE_IMG = (
+    "img[aria-label='二维码'], "
+    "#animate_qrcode_container img, "
+    "#douyin_login_comp_scan_code img, "
+    "img[class*='qrcode_img']"
+)
+
 # 登录页特征（未登录时的标志元素）
-LOGIN_PAGE_MARK = "div[class*='login'], button[class*='login']"
+# id="douyin_login_comp_scan_code" 只在未登录的扫码页存在
+LOGIN_PAGE_MARK = "#douyin_login_comp_scan_code, div[class*='scan_qrcode_login']"
 
 # ========== 图文/图集发布页 ==========
 # 图集 TAB 切换按钮（发布页顶部的"图集"选项卡）

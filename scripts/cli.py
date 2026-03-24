@@ -1,6 +1,6 @@
 """统一 CLI 入口。
 
-全局选项: --host, --port, --account
+全局选项: --host, --port
 输出: JSON（ensure_ascii=False）
 退出码: 0=成功, 1=未登录, 2=错误
 """
@@ -103,26 +103,12 @@ def _open_file_if_display(path: str) -> None:
         logger.debug("无法自动打开文件: %s", path)
 
 
-def _resolve_account(args: argparse.Namespace) -> str | None:
-    """解析 --account 参数，更新 args.port，返回 user_data_dir。"""
-    if not getattr(args, "account", ""):
-        return None
-
-    import account_manager
-
-    name = args.account
-    args.port = account_manager.get_account_port(name)
-    return account_manager.get_profile_dir(name)
-
-
 def _connect(args: argparse.Namespace):
     """连接到 Chrome 并返回 (browser, page)，优先复用上次 tab。"""
     from chrome_launcher import ensure_chrome, has_display
     from douyin.cdp import Browser
 
-    user_data_dir = _resolve_account(args)
-
-    if not ensure_chrome(port=args.port, headless=not has_display(), user_data_dir=user_data_dir):
+    if not ensure_chrome(port=args.port, headless=not has_display()):
         _output(
             {"success": False, "error": "无法启动 Chrome，请检查 Chrome 是否已安装"},
             exit_code=2,
@@ -150,9 +136,7 @@ def _connect_saved_tab(args: argparse.Namespace):
     from chrome_launcher import ensure_chrome, has_display
     from douyin.cdp import Browser
 
-    user_data_dir = _resolve_account(args)
-
-    if not ensure_chrome(port=args.port, headless=not has_display(), user_data_dir=user_data_dir):
+    if not ensure_chrome(port=args.port, headless=not has_display()):
         _output({"success": False, "error": "无法连接到 Chrome"}, exit_code=2)
 
     browser = Browser(host=args.host, port=args.port)
@@ -178,9 +162,7 @@ def _connect_existing(args: argparse.Namespace):
     from chrome_launcher import ensure_chrome, has_display
     from douyin.cdp import Browser
 
-    user_data_dir = _resolve_account(args)
-
-    if not ensure_chrome(port=args.port, headless=not has_display(), user_data_dir=user_data_dir):
+    if not ensure_chrome(port=args.port, headless=not has_display()):
         _output({"success": False, "error": "无法连接到 Chrome"}, exit_code=2)
 
     browser = Browser(host=args.host, port=args.port)
@@ -403,55 +385,6 @@ def cmd_click_publish(args: argparse.Namespace) -> None:
         browser.close()
 
 
-def cmd_add_account(args: argparse.Namespace) -> None:
-    """添加命名账号。"""
-    import account_manager
-
-    try:
-        account_manager.add_account(args.name, args.description or "")
-        port = account_manager.get_account_port(args.name)
-        _output(
-            {
-                "success": True,
-                "name": args.name,
-                "port": port,
-                "profile_dir": account_manager.get_profile_dir(args.name),
-            }
-        )
-    except ValueError as e:
-        _output({"success": False, "error": str(e)}, exit_code=2)
-
-
-def cmd_list_accounts(args: argparse.Namespace) -> None:
-    """列出所有账号。"""
-    import account_manager
-
-    accounts = account_manager.list_accounts()
-    _output({"success": True, "count": len(accounts), "accounts": accounts})
-
-
-def cmd_remove_account(args: argparse.Namespace) -> None:
-    """删除账号。"""
-    import account_manager
-
-    try:
-        account_manager.remove_account(args.name)
-        _output({"success": True, "message": f"账号 '{args.name}' 已删除"})
-    except ValueError as e:
-        _output({"success": False, "error": str(e)}, exit_code=2)
-
-
-def cmd_set_default(args: argparse.Namespace) -> None:
-    """设置默认账号。"""
-    import account_manager
-
-    try:
-        account_manager.set_default_account(args.name)
-        _output({"success": True, "message": f"默认账号已设置为 '{args.name}'"})
-    except ValueError as e:
-        _output({"success": False, "error": str(e)}, exit_code=2)
-
-
 # ========== 参数解析 ==========
 
 
@@ -460,48 +393,22 @@ def _build_parser() -> argparse.ArgumentParser:
         prog="dy-cli",
         description="抖音自动化 CLI",
     )
-    # 全局选项
     parser.add_argument("--host", default="127.0.0.1", help="CDP 主机 (默认: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=9222, help="CDP 端口 (默认: 9222)")
-    parser.add_argument("--account", default="", help="指定账号名称")
 
     sub = parser.add_subparsers(dest="command", required=True)
 
-    # check-login
     sub.add_parser("check-login", help="检查登录状态，未登录时自动返回二维码")
-
-    # get-qrcode
     sub.add_parser("get-qrcode", help="获取/刷新登录二维码")
-
-    # wait-login
     sub.add_parser("wait-login", help="等待扫码登录完成（最多 120 秒）")
 
-    # publish-album（一步到位）
     p_pub = sub.add_parser("publish-album", help="发布图集（一步到位）")
     _add_album_args(p_pub)
 
-    # fill-album（分步：填写）
     p_fill = sub.add_parser("fill-album", help="填写图集表单（不发布）")
     _add_album_args(p_fill)
 
-    # click-publish（分步：发布）
     sub.add_parser("click-publish", help="点击发布按钮（fill-album 之后调用）")
-
-    # add-account
-    p_add = sub.add_parser("add-account", help="添加命名账号")
-    p_add.add_argument("--name", required=True, help="账号名称")
-    p_add.add_argument("--description", default="", help="账号描述（如平台昵称）")
-
-    # list-accounts
-    sub.add_parser("list-accounts", help="列出所有账号")
-
-    # remove-account
-    p_rm = sub.add_parser("remove-account", help="删除账号")
-    p_rm.add_argument("--name", required=True, help="账号名称")
-
-    # set-default
-    p_sd = sub.add_parser("set-default", help="设置默认账号")
-    p_sd.add_argument("--name", required=True, help="账号名称")
 
     return parser
 
@@ -524,15 +431,10 @@ _COMMANDS = {
     "publish-album": cmd_publish_album,
     "fill-album": cmd_fill_album,
     "click-publish": cmd_click_publish,
-    "add-account": cmd_add_account,
-    "list-accounts": cmd_list_accounts,
-    "remove-account": cmd_remove_account,
-    "set-default": cmd_set_default,
 }
 
 
 def main() -> None:
-    # 将 scripts/ 目录加入 Python 路径
     scripts_dir = os.path.dirname(os.path.abspath(__file__))
     if scripts_dir not in sys.path:
         sys.path.insert(0, scripts_dir)

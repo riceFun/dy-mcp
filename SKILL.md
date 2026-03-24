@@ -1,9 +1,8 @@
 ---
-name: douyin-mcp
+name: dy-mcp
 description: |
   抖音自动化技能集合。支持登录认证和图集内容发布。
   当用户要求操作抖音（发布图集、上传图片、登录）时触发。
-version: 1.0.0
 metadata:
   openclaw:
     requires:
@@ -34,7 +33,7 @@ metadata:
 
 按优先级判断用户意图，路由到对应子技能：
 
-1. **认证相关**（"登录 / 检查登录 / 切换账号"）→ 执行 `dy-auth` 技能。
+1. **认证相关**（"登录 / 检查登录"）→ 执行 `dy-auth` 技能。
 2. **内容发布**（"发布图集 / 上传图片 / 发图 / 发内容"）→ 执行 `dy-publish` 技能。
 
 ## 全局约束
@@ -48,17 +47,13 @@ metadata:
 
 ### dy-auth — 认证管理
 
-管理抖音登录状态和多账号切换。
+管理抖音登录状态。
 
 | 命令 | 功能 |
 |------|------|
 | `cli.py check-login` | 检查登录状态，未登录时自动返回二维码 |
 | `cli.py get-qrcode` | 刷新登录二维码 |
 | `cli.py wait-login` | 等待扫码完成 |
-| `cli.py add-account --name` | 添加命名账号 |
-| `cli.py list-accounts` | 列出所有账号 |
-| `cli.py remove-account --name` | 删除账号 |
-| `cli.py set-default --name` | 设置默认账号 |
 
 ### dy-publish — 图集发布
 

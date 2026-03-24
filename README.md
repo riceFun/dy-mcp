@@ -7,7 +7,7 @@
 
 | 技能 | 功能 |
 |------|------|
-| **dy-auth** | 扫码登录、登录状态检查、多账号管理 |
+| **dy-auth** | 扫码登录、登录状态检查 |
 | **dy-publish** | 图集发布（多图 + 标题 + 描述 + 话题标签 + 封面选择） |
 
 ## 快速开始
@@ -59,12 +59,8 @@ python scripts/cli.py publish-album \
 | `publish-album` | 图集一步发布 |
 | `fill-album` | 填写图集表单（不发布） |
 | `click-publish` | 点击发布按钮 |
-| `add-account --name` | 添加命名账号 |
-| `list-accounts` | 列出所有账号 |
-| `remove-account --name` | 删除账号 |
-| `set-default --name` | 设置默认账号 |
 
-全局选项：`--host`、`--port`（默认 9222）、`--account`
+全局选项：`--host`、`--port`（默认 9222）
 
 ## 项目结构
 
@@ -82,9 +78,8 @@ dy-mcp/
 │   │   ├── urls.py         # URL 常量
 │   │   ├── cookies.py      # Cookie 持久化
 │   │   └── human.py        # 随机延迟/人类行为模拟
-│   ├── cli.py              # 统一 CLI 入口（10 个子命令）
-│   ├── chrome_launcher.py  # Chrome 进程管理
-│   └── account_manager.py  # 多账号管理
+│   ├── cli.py              # 统一 CLI 入口（6 个子命令）
+│   └── chrome_launcher.py  # Chrome 进程管理
 ├── skills/
 │   ├── dy-auth/SKILL.md    # 认证技能定义
 │   └── dy-publish/SKILL.md # 发布技能定义
@@ -102,7 +97,6 @@ dy-mcp/
 - **CDP 自动化**：通过 Chrome DevTools Protocol WebSocket 控制真实 Chrome 浏览器
 - **反检测**：Stealth JS 注入 + UA 覆盖 + 随机延迟，规避自动化检测
 - **分步发布**：fill → 预览 → confirm，确保用户掌控发布内容
-- **多账号隔离**：每个账号独立 Chrome Profile 和调试端口（9222/9223+）
 - **JSON 输出**：所有 CLI 命令输出标准 JSON，退出码 0=成功 / 1=未登录 / 2=错误
 
 ## 注意事项
