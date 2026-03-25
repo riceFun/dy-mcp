@@ -94,12 +94,18 @@ def _has_empty_state(page) -> bool:
     return page.has_element(_EMPTY_STATE_SELECTOR)
 
 
-def _collect_image_urls(page, needed: int, max_scrolls: int = 20) -> list[str]:
-    """滚动页面直到收集到足够数量的图片 URL。"""
+_LOAD_MORE_SELECTOR = "button.loadMoreButton-FHXj5M"
+
+
+def _collect_image_urls(page, needed: int, max_attempts: int = 20) -> list[str]:
+    """点击 Load more 或滚动加载，直到收集到足够数量的图片 URL。
+
+    若图片不足 needed 张（无更多可加载），返回当前已收集的全部。
+    """
     collected: list[str] = []
     seen: set[str] = set()
 
-    for _ in range(max_scrolls):
+    for _ in range(max_attempts):
         urls = page.evaluate(_EXTRACT_JS)
         if isinstance(urls, list):
             for u in urls:
@@ -110,8 +116,21 @@ def _collect_image_urls(page, needed: int, max_scrolls: int = 20) -> list[str]:
         if len(collected) >= needed:
             break
 
-        page.scroll_to_bottom()
-        sleep_random(1500, 2500)
+        # 优先点击 Load more 按钮
+        if page.has_element(_LOAD_MORE_SELECTOR):
+            page.click(_LOAD_MORE_SELECTOR)
+            sleep_random(1500, 2500)
+        else:
+            # 没有按钮也没有更多内容，已到底
+            prev = len(collected)
+            page.scroll_to_bottom()
+            sleep_random(1500, 2500)
+            # 滚动后数量没增加说明确实没有更多了
+            new_urls = page.evaluate(_EXTRACT_JS)
+            new_count = len([u for u in (new_urls or []) if u not in seen])
+            if new_count == 0:
+                logger.info("已无更多图片，当前共 %d 张（目标 %d）", len(collected), needed)
+                break
 
     return collected[:needed]
 
@@ -252,4 +271,68 @@ def download_from_unsplash(
         if i < len(image_urls) - 1:
             time.sleep(0.5)
 
+    # 横屏图片转竖屏（9:16 居中裁剪）
+    paths = _convert_landscape_to_portrait(paths)
+
     return {"paths": paths, "landmark": target_landmark, "skipped": skipped}
+
+
+def rotate_all_landscape(output_dir: str = DEFAULT_OUTPUT_DIR) -> dict:
+    """扫描 output_dir 下所有图片，将横屏图片旋转为竖屏。
+
+    返回:
+        {"rotated": [...旋转的路径], "skipped": [...已是竖屏], "failed": [...失败]}
+    """
+    from PIL import Image
+
+    exts = {".jpg", ".jpeg", ".png", ".webp"}
+    rotated, skipped, failed = [], [], []
+
+    for root, _, files in os.walk(output_dir):
+        for fname in sorted(files):
+            if Path(fname).suffix.lower() not in exts:
+                continue
+            p = os.path.join(root, fname)
+            try:
+                with Image.open(p) as img:
+                    w, h = img.size
+                    if w <= h:
+                        skipped.append(p)
+                        continue
+                    fmt = img.format or "WEBP"
+                    rotated_img = img.rotate(-90, expand=True)
+                    save_kwargs: dict = {"quality": 85}
+                    if fmt == "WEBP":
+                        save_kwargs["method"] = 6
+                    rotated_img.save(p, fmt, **save_kwargs)
+                    logger.info("旋转: %s (%dx%d → %dx%d)", p, w, h, h, w)
+                    rotated.append(p)
+            except Exception as e:
+                logger.warning("失败: %s — %s", p, e)
+                failed.append(p)
+
+    print(f"旋转完成：旋转 {len(rotated)} 张，跳过 {len(skipped)} 张，失败 {len(failed)} 张")
+    return {"rotated": rotated, "skipped": skipped, "failed": failed}
+
+
+def _convert_landscape_to_portrait(paths: list[str]) -> list[str]:
+    """检查图片列表，将横屏图片裁剪为 9:16 竖屏比例。"""
+    from PIL import Image
+
+    result: list[str] = []
+    for p in paths:
+        try:
+            with Image.open(p) as img:
+                w, h = img.size
+                if w <= h:
+                    result.append(p)
+                    continue
+
+                # 横屏 → 顺时针旋转 90°
+                rotated = img.rotate(-90, expand=True)
+                rotated.save(p, "WEBP", quality=85, method=6)
+                logger.info("横屏旋转竖屏: %s (%dx%d → %dx%d)", p, w, h, h, w)
+        except Exception as e:
+            logger.warning("转换失败，跳过: %s — %s", p, e)
+        result.append(p)
+    return result
