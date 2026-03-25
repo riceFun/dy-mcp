@@ -98,11 +98,22 @@ python scripts/cli.py fill-album \
   --title "2323"
 
 python scripts/cli.py fill-album \
-  --images /Users/elecard/Desktop/琢句/pic/6.jpg /Users/elecard/Desktop/琢句/pic/7.jpg /Users/elecard/Desktop/琢句/pic/8.jpg /Users/elecard/Desktop/琢句/pic/9.jpg\
-  --title "印尼好风光" \
-  --desc "心灵的净化旅行" \
-  --tags 去耍 去浪 \
-  --scheduled-time "2026-03-24 22:00 \
+  --images /Users/elecard/Desktop/琢句/pic/5.jpg 
+  /Users/elecard/Desktop/琢句/pic/7.jpg /Users/elecard/Desktop/琢句/pic/8.jpg /Users/elecard/Desktop/琢句/pic/10.jpg \
+  --title "印尼好风光呀" \
+  --desc "心灵的净化旅行a" \
+  --scheduled-time "2026-03-24 21:00 \
+  --tags 旅行 去耍 去浪 \
   --no-auto-publish
+
+
+  python scripts/cli.py fill-album \
+  --images /Users/elecard/Desktop/琢句/pic/5.jpg \
+           /Users/elecard/Desktop/琢句/pic/8.jpg \
+           /Users/elecard/Desktop/琢句/pic/10.jpg \
+  --title "印尼好风光呀" \
+  --desc "心灵的净化旅行a" \
+  --scheduled-time "2026-03-24 21:00" \
+  --tags 旅行 去耍 去浪
 
 <!-- python scripts/cli.py fill-album --images /path/img.jpg --title "标题" --no-auto-publish -->
