@@ -33,6 +33,7 @@ metadata:
 | `publish-album` | 图集一步发布 |
 | `fill-album` | 填写图集表单（不发布，用于预览） |
 | `click-publish` | 点击发布按钮 |
+| `publish-album-unsplash` | 从 Unsplash 下载图片并直接发布（默认使用收藏音乐） |
 
 ---
 
@@ -105,6 +106,27 @@ python scripts/cli.py publish-album \
   --desc "描述" \
   --tags 标签1 标签2
 ```
+
+---
+
+### Unsplash 一键发布
+
+自动从 `data/landmarks.json` 选取下一个未发布地标，下载图片并发布，默认使用收藏音乐：
+
+```bash
+python scripts/cli.py publish-album-unsplash --count 5
+```
+
+指定 Unsplash URL（覆盖自动选取）：
+
+```bash
+python scripts/cli.py publish-album-unsplash \
+  --url "https://unsplash.com/s/photos/paris" \
+  --count 8 \
+  --music collect
+```
+
+标题/描述/标签自动从 `landmarks.json` 中对应地标的 `title`/`desc`/`tags` 字段读取，也可通过 `--title`/`--desc`/`--tags` 手动覆盖。
 
 ---
 

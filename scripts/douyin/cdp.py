@@ -98,9 +98,52 @@ class Page:
         raise CDPError(f"等待 session 响应超时 (id={msg_id})")
 
     def navigate(self, url: str) -> None:
-        """导航到指定 URL。"""
+        """导航到指定 URL（自动处理 beforeunload 系统弹窗）。"""
         logger.info("导航到: %s", url)
-        self._send_session("Page.navigate", {"url": url})
+        self._id_counter += 1
+        msg_id = self._id_counter
+        self._ws.send(
+            json.dumps(
+                {
+                    "id": msg_id,
+                    "method": "Page.navigate",
+                    "params": {"url": url},
+                    "sessionId": self.session_id,
+                }
+            )
+        )
+        # 等待导航响应，同时监听并自动关闭 beforeunload 弹窗
+        deadline = time.monotonic() + 30.0
+        while time.monotonic() < deadline:
+            try:
+                raw = self._ws.recv(timeout=max(0.1, deadline - time.monotonic()))
+            except TimeoutError:
+                break
+            data = json.loads(raw)
+            # beforeunload 弹窗事件 → 自动点击"离开"
+            if (
+                data.get("method") == "Page.javascriptDialogOpening"
+                and data.get("sessionId") == self.session_id
+            ):
+                self._id_counter += 1
+                self._ws.send(
+                    json.dumps(
+                        {
+                            "id": self._id_counter,
+                            "method": "Page.handleJavaScriptDialog",
+                            "params": {"accept": True},
+                            "sessionId": self.session_id,
+                        }
+                    )
+                )
+                logger.info("自动关闭 beforeunload 弹窗")
+                continue
+            # 收到导航响应
+            if data.get("id") == msg_id:
+                if "error" in data:
+                    raise CDPError(f"CDP 错误: {data['error']}")
+                return
+        raise CDPError("导航超时")
 
     def wait_for_load(self, timeout: float = 60.0) -> None:
         """等待页面加载完成（通过轮询 document.readyState）。"""
@@ -448,8 +491,8 @@ class Browser:
         page._send_session(
             "Emulation.setDeviceMetricsOverride",
             {
-                "width": random.randint(1366, 1920),
-                "height": random.randint(768, 1080),
+                "width": 1440,
+                "height": 900,
                 "deviceScaleFactor": 1,
                 "mobile": False,
             },

@@ -92,3 +92,17 @@ python3 scripts/cli.py click-publish
 - **Chrome 未启动**：使用 `chrome_launcher.py` 中的 `ensure_chrome` 自动启动。
 - **操作超时**：检查网络连接，适当重试。
 - **选择器失效**：抖音前端更新时需要更新 `scripts/douyin/selectors.py`。
+
+python scripts/cli.py fill-album \
+  --images /Users/elecard/Desktop/琢句/pic/1.jpg \
+  --title "2323"
+
+python scripts/cli.py fill-album \
+  --images /Users/elecard/Desktop/琢句/pic/6.jpg /Users/elecard/Desktop/琢句/pic/7.jpg /Users/elecard/Desktop/琢句/pic/8.jpg /Users/elecard/Desktop/琢句/pic/9.jpg\
+  --title "印尼好风光" \
+  --desc "心灵的净化旅行" \
+  --tags 去耍 去浪 \
+  --scheduled-time "2026-03-24 22:00 \
+  --no-auto-publish
+
+<!-- python scripts/cli.py fill-album --images /path/img.jpg --title "标题" --no-auto-publish -->

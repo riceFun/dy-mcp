@@ -290,4 +290,5 @@ STEALTH_ARGS = [
     "--disable-component-update",
     "--disable-extensions",
     "--disable-sync",
+    "--window-size=1440,900",
 ]

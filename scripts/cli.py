@@ -303,6 +303,9 @@ def cmd_publish_album(args: argparse.Namespace) -> None:
             desc=desc,
             tags=args.tags or [],
             cover_index=args.cover_index or 0,
+            allow_download=args.allow_download,
+            scheduled_time=args.scheduled_time,
+            music=getattr(args, "music", None),
         )
 
         publish_album(page, content)
@@ -349,19 +352,37 @@ def cmd_fill_album(args: argparse.Namespace) -> None:
             desc=desc,
             tags=args.tags or [],
             cover_index=args.cover_index or 0,
+            allow_download=args.allow_download,
+            scheduled_time=args.scheduled_time,
+            music=getattr(args, "music", None),
         )
 
         fill_publish_form(page, content)
-        _save_session_tab(page.target_id, args.port)
-        _output(
-            {
-                "success": True,
-                "message": "表单已填写完成，请在浏览器中确认预览后运行 click-publish",
-                "title": title,
-                "images": len(args.images),
-                "tags": content.tags,
-            }
-        )
+
+        if not getattr(args, "no_auto_publish", False):
+            from douyin.publish import click_publish_button
+            click_publish_button(page)
+            _clear_session_tab(args.port)
+            _output(
+                {
+                    "success": True,
+                    "message": "图集发布成功",
+                    "title": title,
+                    "images": len(args.images),
+                    "tags": content.tags,
+                }
+            )
+        else:
+            _save_session_tab(page.target_id, args.port)
+            _output(
+                {
+                    "success": True,
+                    "message": "表单已填写完成，请在浏览器中确认后运行 click-publish",
+                    "title": title,
+                    "images": len(args.images),
+                    "tags": content.tags,
+                }
+            )
     except NotLoggedInError as e:
         _output({"success": False, "error": str(e)}, exit_code=1)
     except Exception as e:
@@ -371,14 +392,229 @@ def cmd_fill_album(args: argparse.Namespace) -> None:
 
 
 def cmd_click_publish(args: argparse.Namespace) -> None:
-    """点击发布按钮（fill-album 之后调用）。"""
+    """点击发布按钮（fill-album --no-auto-publish 之后调用）。"""
     from douyin.publish import click_publish_button
 
-    browser, page = _connect_existing(args)
+    browser, page = _connect(args)  # 复用 fill-album 保存的 session tab
     try:
         click_publish_button(page)
         _clear_session_tab(args.port)
         _output({"success": True, "message": "已点击发布按钮，图集发布成功"})
+    except Exception as e:
+        _output({"success": False, "error": str(e)}, exit_code=2)
+    finally:
+        browser.close()
+
+
+def cmd_unsplash_get(args: argparse.Namespace) -> None:
+    """从 Unsplash 页面下载图片。"""
+    from unsplash_downloader import DEFAULT_OUTPUT_DIR, download_from_unsplash, load_landmarks, next_unsearched
+
+    output_dir = args.output_dir or DEFAULT_OUTPUT_DIR
+
+    # 确定批量下载数量：None 表示单次，0 表示全部，N 表示 N 个
+    batch: int | None = None
+    if args.continue_all:
+        batch = 0
+    elif args.continue_n is not None:
+        batch = args.continue_n
+
+    if batch is None:
+        # 单次下载
+        try:
+            result = download_from_unsplash(
+                host=args.host,
+                port=args.port,
+                url=args.url or "",
+                count=args.count,
+                output_dir=output_dir,
+            )
+            _output({
+                "success": True,
+                "count": len(result["paths"]),
+                "landmark": result.get("landmark"),
+                "skipped": result.get("skipped", []),
+                "output_dir": output_dir,
+                "paths": result["paths"],
+            })
+        except Exception as e:
+            _output({"success": False, "error": str(e)}, exit_code=2)
+        return
+
+    # 批量模式
+    total_downloaded = 0
+    total_skipped: list[str] = []
+    done = 0
+    limit = batch  # 0 = 无限制
+
+    while True:
+        if limit > 0 and done >= limit:
+            break
+
+        landmarks = load_landmarks()
+        if next_unsearched(landmarks) is None:
+            break
+
+        try:
+            result = download_from_unsplash(
+                host=args.host,
+                port=args.port,
+                url="",
+                count=args.count,
+                output_dir=output_dir,
+            )
+            total_downloaded += len(result["paths"])
+            total_skipped.extend(result.get("skipped", []))
+            done += 1
+        except RuntimeError as e:
+            if "所有地标均已搜索完毕" in str(e):
+                break
+            logger.warning("下载失败，终止: %s", e)
+            break
+        except Exception as e:
+            logger.warning("下载失败，终止: %s", e)
+            break
+
+    print(json.dumps({
+        "success": True,
+        "message": f"完成，共处理 {done} 个地标",
+        "total_downloaded": total_downloaded,
+        "skipped": total_skipped,
+        "output_dir": output_dir,
+    }, ensure_ascii=False, indent=2))
+
+
+def cmd_publish_album_unsplash(args: argparse.Namespace) -> None:
+    """从 Unsplash 下载图片并直接发布到抖音图集。
+
+    逻辑：
+    1. 优先找 searched=True, published=False 的地标（已有图片，待发布）
+    2. 若没有，找 searched=False 的地标，先下载图片
+    3. 发布成功后标记 published=True
+    """
+    from douyin.errors import NotLoggedInError
+    from douyin.login import check_login_status
+    from douyin.publish import fill_publish_form, click_publish_button
+    from douyin.types import PublishAlbumContent
+    from unsplash_downloader import (
+        DEFAULT_OUTPUT_DIR,
+        download_from_unsplash,
+        load_landmarks,
+        save_landmarks,
+        mark_published,
+        next_unpublished,
+    )
+
+    output_dir = args.output_dir or DEFAULT_OUTPUT_DIR
+
+    browser, page = _connect(args)
+    try:
+        if not check_login_status(page):
+            _output({"success": False, "error": "未登录，请先扫码登录"}, exit_code=1)
+            return
+
+        landmarks = load_landmarks()
+
+        # Step 1: 找已下载但未发布的地标
+        landmark = next_unpublished(landmarks)
+        paths: list[str] = []
+
+        if landmark:
+            # 检查本地图片是否存在
+            import os
+            slug_dir = os.path.join(output_dir, f"{landmark.get('index', 0)}-{landmark['slug']}")
+            if os.path.isdir(slug_dir):
+                paths = sorted([
+                    os.path.join(slug_dir, f)
+                    for f in os.listdir(slug_dir)
+                    if f.lower().endswith((".webp", ".jpg", ".jpeg", ".png"))
+                ])
+            if not paths:
+                # 目录不存在或为空，重置为未搜索，重新下载
+                landmark["searched"] = False
+                save_landmarks(landmarks)
+                landmark = None
+
+        # Step 2: 没有待发布的，下载新图片
+        if not landmark:
+            logger.info("没有待发布地标，开始从 Unsplash 下载...")
+            try:
+                dl_result = download_from_unsplash(
+                    host=args.host,
+                    port=args.port,
+                    url=args.url or "",
+                    count=args.count,
+                    output_dir=output_dir,
+                )
+            except Exception as e:
+                _output({"success": False, "error": f"Unsplash 下载失败: {e}"}, exit_code=2)
+                return
+
+            paths = dl_result.get("paths", [])
+            if not paths:
+                _output({"success": False, "error": "Unsplash 未下载到任何图片"}, exit_code=2)
+                return
+
+            landmark = dl_result.get("landmark") or {}
+            # 重新加载（download_from_unsplash 内部会写 landmarks.json）
+            landmarks = load_landmarks()
+
+        # Step 3: 组装发布内容
+        title = args.title or landmark.get("title", "")
+        desc = args.desc or landmark.get("desc", "")
+        tags = args.tags or landmark.get("tags", [])
+
+        if args.title_file:
+            with open(args.title_file, encoding="utf-8") as f:
+                title = f.read().strip()
+        if args.desc_file:
+            with open(args.desc_file, encoding="utf-8") as f:
+                desc = f.read().strip()
+
+        content = PublishAlbumContent(
+            image_paths=paths,
+            title=title,
+            desc=desc,
+            tags=tags,
+            cover_index=args.cover_index or 0,
+            allow_download=args.allow_download,
+            scheduled_time=args.scheduled_time,
+            music=args.music or "collect",
+        )
+
+        # Step 4: 填写表单
+        fill_publish_form(page, content)
+
+        if args.no_auto_publish:
+            _save_session_tab(page.target_id, args.port)
+            _output({
+                "success": True,
+                "message": "表单已填写完成，请在浏览器中确认后运行 click-publish",
+                "title": title,
+                "images": len(paths),
+                "tags": tags,
+                "landmark": landmark,
+            })
+        else:
+            click_publish_button(page)
+            _clear_session_tab(args.port)
+
+            # 标记已发布
+            slug = landmark.get("slug", "")
+            if slug:
+                mark_published(landmarks, slug)
+                save_landmarks(landmarks)
+
+            _output({
+                "success": True,
+                "message": "图集发布成功",
+                "title": title,
+                "images": len(paths),
+                "tags": tags,
+                "landmark": landmark,
+            })
+    except NotLoggedInError as e:
+        _output({"success": False, "error": str(e)}, exit_code=1)
     except Exception as e:
         _output({"success": False, "error": str(e)}, exit_code=2)
     finally:
@@ -410,6 +646,33 @@ def _build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("click-publish", help="点击发布按钮（fill-album 之后调用）")
 
+    p_unsplash = sub.add_parser("unsplash-get", help="从 Unsplash 页面下载图片")
+    p_unsplash.add_argument("--url", default="", help="Unsplash 页面 URL（默认: 自动从 landmarks.json 选取）")
+    p_unsplash.add_argument("--count", type=int, default=10, help="每个地标下载数量（默认 10）")
+    p_unsplash.add_argument("--output-dir", default="", help="保存目录（默认: data/unsplash/）")
+    _grp = p_unsplash.add_mutually_exclusive_group()
+    _grp.add_argument("--continue-n", type=int, metavar="N", default=None,
+                      help="继续下载接下来 N 个地标（如 --continue-n 3）")
+    _grp.add_argument("--continue-all", action="store_true", default=False,
+                      help="继续下载所有剩余地标")
+
+    p_pu = sub.add_parser("publish-album-unsplash", help="从 Unsplash 下载图片并发布到抖音图集")
+    p_pu.add_argument("--url", default="", help="Unsplash 页面 URL（默认: 自动从 landmarks.json 选取）")
+    p_pu.add_argument("--count", type=int, default=8, help="下载图片数量（默认 8）")
+    p_pu.add_argument("--output-dir", default="", help="图片保存目录（默认: data/unsplash/）")
+    p_pu.add_argument("--title", default="", help="标题（默认从 landmarks.json 读取）")
+    p_pu.add_argument("--title-file", default="", help="标题文件路径（优先于 --title）")
+    p_pu.add_argument("--desc", default="", help="描述（默认从 landmarks.json 读取）")
+    p_pu.add_argument("--desc-file", default="", help="描述文件路径（优先于 --desc）")
+    p_pu.add_argument("--tags", nargs="*", default=[], help="话题标签（默认从 landmarks.json 读取）")
+    p_pu.add_argument("--cover-index", type=int, default=0, help="封面索引（默认 0=第一张）")
+    p_pu.add_argument("--allow-download", action="store_true", default=False, help="允许他人保存图片")
+    p_pu.add_argument("--scheduled-time", default=None, help="定时发布时间，格式 'yyyy-MM-dd HH:mm'")
+    p_pu.add_argument("--no-auto-publish", action="store_true", default=False,
+                      help="填写完表单后不自动发布，等待用户手动点击发布按钮")
+    p_pu.add_argument("--music", default="collect", choices=["collect", "recommend"],
+                      help="背景音乐：collect=收藏第一首（默认），recommend=推荐第一首")
+
     return parser
 
 
@@ -422,6 +685,14 @@ def _add_album_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--desc-file", default="", help="描述文件路径（优先于 --desc）")
     parser.add_argument("--tags", nargs="*", default=[], help="话题标签（不含 #）")
     parser.add_argument("--cover-index", type=int, default=0, help="封面索引（默认 0=第一张）")
+    parser.add_argument("--allow-download", action="store_true", default=False,
+                        help="允许他人保存图片（默认不允许）")
+    parser.add_argument("--scheduled-time", default=None,
+                        help="定时发布时间，格式 'yyyy-MM-dd HH:mm'（不填则立即发布）")
+    parser.add_argument("--no-auto-publish", action="store_true", default=False,
+                        help="填写完表单后不自动发布，等待用户手动点击发布按钮")
+    parser.add_argument("--music", default=None, choices=["collect", "recommend"],
+                        help="选择背景音乐：collect=收藏第一首，recommend=推荐第一首")
 
 
 _COMMANDS = {
@@ -431,6 +702,8 @@ _COMMANDS = {
     "publish-album": cmd_publish_album,
     "fill-album": cmd_fill_album,
     "click-publish": cmd_click_publish,
+    "unsplash-get": cmd_unsplash_get,
+    "publish-album-unsplash": cmd_publish_album_unsplash,
 }
 
 
