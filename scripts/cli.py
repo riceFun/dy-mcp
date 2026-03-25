@@ -513,6 +513,123 @@ def cmd_publish_album_unsplash(args: argparse.Namespace) -> None:
             _output({"success": False, "error": "未登录，请先扫码登录"}, exit_code=1)
             return
 
+        # ===== 批量定时发布模式 =====
+        if getattr(args, "timing", False):
+            from datetime import datetime, timedelta
+
+            timing_start = getattr(args, "timing_time", "")
+            now = datetime.now()
+            if timing_start:
+                try:
+                    base_date = datetime.strptime(timing_start, "%Y-%m-%d").date()
+                except ValueError:
+                    _output({"success": False, "error": f"timing-time 格式错误，应为 YYYY-MM-DD，收到: {timing_start}"}, exit_code=2)
+                    return
+            else:
+                # 当天已过 15:00，从明天起算（防止发布完已超过 16:00）
+                base_date = now.date() if now.hour < 15 else (now + timedelta(days=1)).date()
+
+            landmarks = load_landmarks()
+            pending = [lm for lm in landmarks if not lm.get("published", False)]
+
+            timing_count = getattr(args, "timing_count", 0)
+            if timing_count > 0:
+                pending = pending[:timing_count]
+
+            if not pending:
+                _output({"success": True, "message": "没有待发布的地标", "published": []})
+                return
+
+            # 批量模式下先关闭初始连接，每次发布前重新连接
+            browser.close()
+
+            published_results = []
+            day_offset = 0
+
+            for i, lm in enumerate(pending):
+                scheduled_str = f"{base_date + timedelta(days=day_offset):%Y-%m-%d} 16:00"
+                slug = lm["slug"]
+                lm_index = lm.get("index", 0)
+
+                # 优先使用本地已下载的图片（全部使用，不限数量）
+                slug_dir = os.path.join(output_dir, f"{lm_index}-{slug}")
+                paths: list[str] = []
+                if os.path.isdir(slug_dir):
+                    paths = sorted([
+                        os.path.join(slug_dir, f)
+                        for f in os.listdir(slug_dir)
+                        if f.lower().endswith((".webp", ".jpg", ".jpeg", ".png"))
+                    ])
+
+                if not paths:
+                    if lm.get("searched", False):
+                        logger.warning("地标 %s 已标记已搜索但无本地图片，跳过", slug)
+                        continue
+                    # 下载（next_unsearched 会按顺序选到这个地标）
+                    try:
+                        dl = download_from_unsplash(
+                            host=args.host, port=args.port,
+                            url="", count=args.count, output_dir=output_dir,
+                        )
+                        paths = dl.get("paths", [])
+                        landmarks = load_landmarks()
+                    except Exception as e:
+                        logger.warning("地标 %s 下载失败，跳过: %s", slug, e)
+                        continue
+
+                if not paths:
+                    continue
+
+                content = PublishAlbumContent(
+                    image_paths=paths,
+                    title=args.title or lm.get("title", ""),
+                    desc=args.desc or lm.get("desc", ""),
+                    tags=args.tags or lm.get("tags", []),
+                    cover_index=args.cover_index or 0,
+                    allow_download=args.allow_download,
+                    scheduled_time=scheduled_str,
+                    music=args.music or "collect",
+                )
+
+                # 每次发布前重新建立 Chrome 连接
+                _browser, _page = _connect(args)
+                try:
+                    fill_publish_form(_page, content)
+                    click_publish_button(_page)
+
+                    landmarks = load_landmarks()
+                    mark_published(landmarks, slug)
+                    save_landmarks(landmarks)
+
+                    published_results.append({
+                        "slug": slug,
+                        "scheduled_time": scheduled_str,
+                        "images": len(paths),
+                    })
+                    day_offset += 1
+                    logger.info("已定时发布 %s → %s", slug, scheduled_str)
+                except Exception as e:
+                    logger.warning("地标 %s 发布失败，跳过: %s", slug, e)
+                    continue
+                finally:
+                    _browser.close()
+
+                # 非最后一个：关闭连接后等待，再重连发下一个
+                if i < len(pending) - 1:
+                    import random
+                    import time as _time
+                    wait_sec = random.uniform(60, 120)
+                    logger.info("等待 %.0f 秒后继续下一个...", wait_sec)
+                    _time.sleep(wait_sec)
+
+            _output({
+                "success": True,
+                "message": f"批量定时发布完成，共 {len(published_results)} 个",
+                "published": published_results,
+            })
+            return
+        # ===== 单次发布模式 =====
+
         landmarks = load_landmarks()
 
         # Step 1: 找已下载但未发布的地标
@@ -521,7 +638,6 @@ def cmd_publish_album_unsplash(args: argparse.Namespace) -> None:
 
         if landmark:
             # 检查本地图片是否存在
-            import os
             slug_dir = os.path.join(output_dir, f"{landmark.get('index', 0)}-{landmark['slug']}")
             if os.path.isdir(slug_dir):
                 paths = sorted([
@@ -618,7 +734,10 @@ def cmd_publish_album_unsplash(args: argparse.Namespace) -> None:
     except Exception as e:
         _output({"success": False, "error": str(e)}, exit_code=2)
     finally:
-        browser.close()
+        try:
+            browser.close()
+        except Exception:
+            pass
 
 
 # ========== 参数解析 ==========
@@ -672,6 +791,12 @@ def _build_parser() -> argparse.ArgumentParser:
                       help="填写完表单后不自动发布，等待用户手动点击发布按钮")
     p_pu.add_argument("--music", default="collect", choices=["collect", "recommend"],
                       help="背景音乐：collect=收藏第一首（默认），recommend=推荐第一首")
+    p_pu.add_argument("--timing", action="store_true", default=False,
+                      help="批量定时发布：遍历未发布地标，每个定时依次递增一天")
+    p_pu.add_argument("--timing-time", default="", metavar="YYYY-MM-DD",
+                      help="定时发布起始日期，不填则自动判断（当天 <15:00 用今天，否则用明天）")
+    p_pu.add_argument("--timing-count", type=int, default=0, metavar="N",
+                      help="批量发布数量，0 表示全部未发布地标（默认 0）")
 
     return parser
 

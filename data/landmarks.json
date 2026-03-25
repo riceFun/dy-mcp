@@ -88,7 +88,7 @@
         "自然奇观",
         "北欧"
       ],
-      "published": false
+      "published": true
     },
     {
       "slug": "sahara-desert",
@@ -103,7 +103,7 @@
         "北非",
         "自然奇观"
       ],
-      "published": false
+      "published": true
     },
     {
       "slug": "patagonia",
@@ -118,7 +118,7 @@
         "荒野",
         "冰川"
       ],
-      "published": false
+      "published": true
     },
     {
       "slug": "yellowstone",
@@ -133,7 +133,7 @@
         "美国国家公园",
         "地热"
       ],
-      "published": false
+      "published": true
     },
     {
       "slug": "mount-fuji",
@@ -148,7 +148,7 @@
         "火山",
         "世界遗产"
       ],
-      "published": false
+      "published": true
     },
     {
       "slug": "kilimanjaro",
@@ -163,7 +163,7 @@
         "坦桑尼亚",
         "登山"
       ],
-      "published": false
+      "published": true
     },
     {
       "slug": "angel-falls",
@@ -178,7 +178,7 @@
         "世界最高瀑布",
         "自然奇观"
       ],
-      "published": false
+      "published": true
     },
     {
       "slug": "iguazu-falls",
@@ -193,7 +193,7 @@
         "世界遗产",
         "瀑布"
       ],
-      "published": false
+      "published": true
     },
     {
       "slug": "antelope-canyon",
@@ -208,7 +208,7 @@
         "狭缝峡谷",
         "光影奇观"
       ],
-      "published": false
+      "published": true
     },
     {
       "slug": "ha-long-bay",
@@ -223,7 +223,7 @@
         "世界遗产",
         "海上桂林"
       ],
-      "published": false
+      "published": true
     },
     {
       "slug": "phi-phi-islands",
@@ -238,7 +238,7 @@
         "热带海岛",
         "安达曼海"
       ],
-      "published": false
+      "published": true
     },
     {
       "slug": "fiordland",
@@ -253,7 +253,7 @@
         "米尔福德",
         "世界遗产"
       ],
-      "published": false
+      "published": true
     },
     {
       "slug": "amazon-rainforest",
@@ -268,7 +268,7 @@
         "生物多样性",
         "南美洲"
       ],
-      "published": false
+      "published": true
     },
     {
       "slug": "dead-sea",
@@ -283,7 +283,7 @@
         "约旦",
         "盐湖"
       ],
-      "published": false
+      "published": true
     },
     {
       "slug": "iceland-waterfall",
@@ -298,7 +298,7 @@
         "北欧",
         "自然奇观"
       ],
-      "published": false
+      "published": true
     },
     {
       "slug": "great-wall-china",
@@ -1638,7 +1638,7 @@
     {
       "slug": "hoi-an",
       "display": "Hoi An Ancient Town",
-      "searched": false,
+      "searched": true,
       "index": 110,
       "title": "会安古镇",
       "desc": "越南中部的明朝华人聚居港口古城，黄色粉刷老屋与灯笼装点的街道保留了16-19世纪的繁华商贸记忆，夜晚放水灯是最浪漫的仪式。",
@@ -1653,7 +1653,7 @@
     {
       "slug": "mekong-delta",
       "display": "Mekong Delta Vietnam",
-      "searched": false,
+      "searched": true,
       "index": 111,
       "title": "湄公河三角洲",
       "desc": "越南南部湄公河入海冲积平原，水上市场与椰林水道构成水乡生活画卷，渔船穿梭于密密的水道间，是东南亚最生动的水上生活场景。",
@@ -1668,7 +1668,7 @@
     {
       "slug": "bagan-myanmar",
       "display": "Bagan Myanmar",
-      "searched": false,
+      "searched": true,
       "index": 112,
       "title": "蒲甘 Bagan Myanmar",
       "desc": "缅甸伊洛瓦底江畔平原上分布着2000余座佛塔，11-13世纪蒲甘王国的遗迹在晨雾与日落中如梦境般呈现，是东南亚最壮观的古迹群。",
@@ -1683,7 +1683,7 @@
     {
       "slug": "inle-lake",
       "display": "Inle Lake Myanmar",
-      "searched": false,
+      "searched": true,
       "index": 113,
       "title": "茵莱湖",
       "desc": "缅甸高原湖泊，因达族渔民用腿划桨的独特方式举世闻名，水上村庄、浮岛农园与寺庙构成世界上最独特的湖上文明。",
@@ -1698,7 +1698,7 @@
     {
       "slug": "luang-prabang",
       "display": "Luang Prabang Laos",
-      "searched": false,
+      "searched": true,
       "index": 114,
       "title": "琅勃拉邦",
       "desc": "老挝古都，佛寺金顶在热带绿荫间闪烁，每日清晨僧侣化缘的金色队伍穿过古街，湄公河与南康河交汇处的宁静古城荣列世界遗产。",
@@ -1713,7 +1713,7 @@
     {
       "slug": "ayutthaya",
       "display": "Ayutthaya Thailand",
-      "searched": false,
+      "searched": true,
       "index": 115,
       "title": "大城",
       "desc": "泰国古都，14-18世纪暹罗王国的首都，残存的佛塔与雕像见证昔日辉煌，树根包裹的佛头是泰国最具代表性的历史影像，世界遗产。",
@@ -1728,7 +1728,7 @@
     {
       "slug": "chiang-mai-temple",
       "display": "Chiang Mai Temple",
-      "searched": false,
+      "searched": true,
       "index": 116,
       "title": "清迈神庙",
       "desc": "泰国北部古城清迈300余座佛寺保留着兰纳王国精美的金雕与壁画艺术，双龙寺俯瞰整个清迈盆地，是泰国最具文化深度的旅行目的地。",
@@ -1743,7 +1743,7 @@
     {
       "slug": "railay-beach",
       "display": "Railay Beach Thailand",
-      "searched": false,
+      "searched": true,
       "index": 117,
       "title": "莱利海滩",
       "desc": "泰国甲米府被石灰岩峭壁隔绝的半岛海滩，仅可乘船抵达，翡翠绿海水与岩壁攀岩是其招牌，是泰国最纯净的热带海滩之一。",
@@ -1758,7 +1758,7 @@
     {
       "slug": "borobudur",
       "display": "Borobudur Indonesia",
-      "searched": false,
+      "searched": true,
       "index": 118,
       "title": "婆罗浮屠",
       "desc": "爪哇岛9世纪建造的大乘佛教遗迹，世界上最大的佛教建筑，72座钟形舍利塔环绕主塔，日出时从雾中浮现的场景被誉为亚洲最震撼的遗址日出。",
@@ -1773,7 +1773,7 @@
     {
       "slug": "prambanan",
       "display": "Prambanan Temple Indonesia",
-      "searched": false,
+      "searched": true,
       "index": 119,
       "title": "普兰巴南",
       "desc": "爪哇岛9世纪的印度教神庙群，高耸的尖塔献给梵天、毗湿奴与湿婆三位主神，是印度尼西亚最大的印度教建筑遗址，世界遗产。",
@@ -1788,7 +1788,7 @@
     {
       "slug": "lake-baikal",
       "display": "Lake Baikal Russia",
-      "searched": false,
+      "searched": true,
       "index": 120,
       "title": "贝加尔湖",
       "desc": "西伯利亚的蓝眼睛，世界上最深的淡水湖，深达1642米，储存了全球20%的液态淡水，冬季结冰后冰下气泡与裂纹构成极地奇观。",
